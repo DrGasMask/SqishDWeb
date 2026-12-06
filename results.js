@@ -21,7 +21,7 @@ const IMAGES_PER_PAGE = 30;    // images
 
 // Pre-fill search
 topSearchInput.value = query;
-queryText.textContent = query;
+queryText.textContent = "";
 
 // --- SHUTTERSHADE PRIORITY RESULTS ---
 const shutterShadeResults = [
@@ -84,6 +84,8 @@ async function fetchGoogleSearch(searchTerm, page) {
         const res = await fetch(url);
         const data = await res.json();
         renderGoogleResults(data);
+        const total = Number(data.searchInformation?.totalResults || 0);
+        if (total) queryText.textContent = `About ${total.toLocaleString()} results (${data.searchInformation.formattedSearchTime} seconds)`;
         renderPagination(data.searchInformation?.totalResults || 0);
     } catch {
         resultsDiv.innerHTML = "<p>Failed to fetch results.</p>";
@@ -107,12 +109,36 @@ function renderGoogleResults(data) {
 
 // --- RESULT CARD ---
 function renderResult(title, url, desc) {
+    let host = url, path = "";
+    try {
+        const u = new URL(url);
+        host = u.hostname.replace(/^www\./, "");
+        path = (u.pathname + u.search).replace(/^\/$/, "").replace(/\//g, " › ").trim();
+    } catch {}
+
     const div = document.createElement("div");
     div.className = "result";
-    div.innerHTML = `
-        <a href="${url}" target="_blank" rel="noopener noreferrer">${title}</a>
-        <p>${desc}</p>
-    `;
+
+    const site = document.createElement("div");
+    site.className = "result-site";
+    const icon = document.createElement("img");
+    icon.src = `https://www.google.com/s2/favicons?domain=${host}&sz=64`;
+    icon.alt = "";
+    const info = document.createElement("div");
+    const h = document.createElement("div"); h.className = "host"; h.textContent = host;
+    const p = document.createElement("div"); p.className = "path"; p.textContent = host + path;
+    info.append(h, p);
+    site.append(icon, info);
+
+    const a = document.createElement("a");
+    a.className = "title";
+    a.href = url; a.target = "_blank"; a.rel = "noopener noreferrer";
+    a.textContent = title;
+
+    const d = document.createElement("p");
+    d.textContent = desc || "";
+
+    div.append(site, a, d);
     resultsDiv.appendChild(div);
 }
 
@@ -156,6 +182,10 @@ async function fetchGoogleImages(searchTerm, page) {
                 img.loading = "lazy";
 
                 box.appendChild(img);
+                box.onclick = () => {
+                    overlayImg.src = item.link;
+                    overlay.style.display = "flex";
+                };
                 imageGrid.appendChild(box);
             });
 
@@ -215,3 +245,10 @@ themeBtn.addEventListener("click", () => {
             ? "☀️ Light Mode"
             : "🌙 Dark Mode";
 });
+
+// --- IMAGE OVERLAY ---
+const overlay = document.getElementById("imageOverlay");
+const overlayImg = document.getElementById("overlayImage");
+document.getElementById("overlayClose").onclick = () => overlay.style.display = "none";
+overlay.addEventListener("click", e => { if (e.target === overlay) overlay.style.display = "none"; });
+document.addEventListener("keydown", e => { if (e.key === "Escape") overlay.style.display = "none"; });
