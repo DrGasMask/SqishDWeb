@@ -17,7 +17,7 @@ let activeTab = "web";
 // Pagination state
 let currentPage = 1;
 const RESULTS_PER_PAGE = 10;   // web
-const IMAGES_PER_PAGE = 30;    // images
+const IMAGES_PER_PAGE = 20;    // images
 
 // Pre-fill search
 topSearchInput.value = query;
@@ -142,61 +142,77 @@ function renderResult(title, url, desc) {
     resultsDiv.appendChild(div);
 }
 
-// --- GOOGLE IMAGE SEARCH (30 IMAGES PER PAGE) ---
+// --- GOOGLE IMAGE SEARCH (justified rows, full-res with thumbnail fallback) ---
 async function fetchGoogleImages(searchTerm, page) {
     resultsDiv.innerHTML = `<div class="image-grid" id="imageGrid"></div>`;
     const imageGrid = document.getElementById("imageGrid");
 
     const API_KEY = "AIzaSyDmegfkx8BlF58Z0Sr8zKakDy6Nui8ZFmk";
     const CX = "d62e24b5e35eb494e";
-
     const REQUESTS = IMAGES_PER_PAGE / 10;
 
-    for (let i = 0; i < REQUESTS; i++) {
-        const start =
-            ((page - 1) * IMAGES_PER_PAGE) + (i * 10) + 1;
-
-        const url =
-            `https://www.googleapis.com/customsearch/v1` +
-            `?key=${API_KEY}` +
-            `&cx=${CX}` +
-            `&q=${encodeURIComponent(searchTerm)}` +
-            `&searchType=image` +
-            `&num=10` +
-            `&start=${start}` +
-            `&safe=active`;
-
-        try {
-            const res = await fetch(url);
-            const data = await res.json();
-
-            if (!data.items) continue;
-
-            data.items.forEach(item => {
-                const box = document.createElement("div");
-                box.className = "img-box";
-
-                const img = document.createElement("img");
-                img.src = item.image.thumbnailLink;
-                img.alt = item.title;
-                img.loading = "lazy";
-
-                box.appendChild(img);
-                box.onclick = () => {
-                    overlayImg.src = item.link;
-                    overlay.style.display = "flex";
-                };
-                imageGrid.appendChild(box);
-            });
-
-            if (i === 0) {
-                renderPagination(data.searchInformation?.totalResults || 0);
+    // Fire all requests at once so the page fills faster
+    const responses = await Promise.all(
+        Array.from({ length: REQUESTS }, async (_, i) => {
+            const start = (page - 1) * IMAGES_PER_PAGE + i * 10 + 1;
+            const url =
+                `https://www.googleapis.com/customsearch/v1?key=${API_KEY}&cx=${CX}` +
+                `&q=${encodeURIComponent(searchTerm)}&searchType=image&num=10` +
+                `&start=${start}&safe=active`;
+            try {
+                return await (await fetch(url)).json();
+            } catch (err) {
+                console.error("Image fetch failed:", err);
+                return {};
             }
+        })
+    );
 
-        } catch (err) {
-            console.error("Image fetch failed:", err);
-        }
+    const items = responses.flatMap(r => r.items || []);
+    if (!items.length) {
+        resultsDiv.innerHTML = "<p>No images found.</p>";
+        return;
     }
+
+    items.forEach(item => {
+        const w = item.image.thumbnailWidth || 150;
+        const h = item.image.thumbnailHeight || 150;
+        const ratio = Math.min(Math.max(w / h, 0.5), 2.5);
+
+        const box = document.createElement("div");
+        box.className = "img-box";
+        box.style.flexGrow = Math.round(ratio * 100);
+        box.style.flexBasis = `${Math.round(ratio * 200)}px`;
+
+        const img = document.createElement("img");
+        img.alt = item.title;
+        img.loading = "lazy";
+        img.src = item.link;                       // sharp, full-res
+        img.onerror = () => {                      // hotlink blocked? use thumbnail
+            img.onerror = null;
+            img.src = item.image.thumbnailLink;
+        };
+
+        const cap = document.createElement("div");
+        cap.className = "img-caption";
+        cap.textContent = item.displayLink || "";
+
+        box.append(img, cap);
+        box.onclick = () => openOverlay(item);
+        imageGrid.appendChild(box);
+    });
+
+    renderPagination(responses[0]?.searchInformation?.totalResults || 0);
+}
+
+function openOverlay(item) {
+    overlayImg.src = item.link;
+    overlayImg.onerror = () => { overlayImg.onerror = null; overlayImg.src = item.image.thumbnailLink; };
+    document.getElementById("overlayTitle").textContent = item.title || "";
+    const visit = document.getElementById("overlayVisit");
+    visit.href = item.image.contextLink || item.link;
+    visit.textContent = "Visit " + (item.displayLink || "page") + " ↗";
+    overlay.style.display = "flex";
 }
 
 // --- PAGINATION ---
