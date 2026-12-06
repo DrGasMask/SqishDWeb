@@ -9,16 +9,14 @@
 <body>
 
 <header>
-    <h2 class="logo">
-        <span class="red">Sqish</span><span class="blue">DWeb</span>
+    <div class="header-top">
+        <a class="logo" href="index.html"><span class="red">Sqish</span><span class="blue">DWeb</span></a>
+        <form id="topSearchForm">
+            <input type="text" id="topSearchInput" placeholder="Search SqishDWeb..." autocomplete="off" />
+            <button type="submit" aria-label="Search">🔍</button>
+        </form>
         <button id="themeToggle" class="theme-btn">🌙 Dark Mode</button>
-    </h2>
-
-    <form id="topSearchForm">
-        <input type="text" id="topSearchInput" placeholder="Search SqishDWeb..." />
-        <button type="submit">Search</button>
-    </form>
-
+    </div>
     <div class="tabs">
         <div class="tab active" data-tab="web">Web</div>
         <div class="tab" data-tab="images">Images</div>
@@ -27,13 +25,10 @@
 
 <main>
     <div class="query" id="queryText"></div>
-
     <div id="results"></div>
-
     <div id="pagination" class="pagination"></div>
 </main>
 
-<!-- High-res image overlay -->
 <div id="imageOverlay" class="image-overlay">
     <span id="overlayClose" class="overlay-close">&times;</span>
     <img id="overlayImage" src="" alt="">
