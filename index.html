@@ -8,10 +8,11 @@
 </head>
 <body>
 
+<div id="bgLayer"></div>
+
 <div class="container">
     <h2 class="logo">
         <span class="red">Sqish</span><span class="blue">DWeb</span>
-        <button id="themeToggle" class="theme-btn">🌙 Dark Mode</button>
     </h2>
 
     <form id="searchForm">
@@ -21,6 +22,25 @@
             <button type="button" id="luckyBtn">I'm feeling curiously curious!</button>
         </div>
     </form>
+</div>
+
+<!-- Customize button + panel -->
+<button id="paintBtn" aria-label="Customize" title="Customize">🖌️</button>
+<div id="paintPanel" hidden>
+    <h3>Customize</h3>
+    <label>Background color 1 <input type="color" id="c1"></label>
+    <label>Background color 2 <input type="color" id="c2"></label>
+    <label>Custom image
+        <input type="file" id="bgFile" accept="image/*" hidden>
+        <button type="button" id="bgPick" class="pp-btn">Choose…</button>
+    </label>
+    <label>Image blur <span id="blurVal">0px</span>
+        <input type="range" id="blur" min="0" max="30" value="0">
+    </label>
+    <div class="pp-row">
+        <button type="button" id="bgRemove" class="pp-btn">Remove image</button>
+        <button type="button" id="ppReset" class="pp-btn">Reset all</button>
+    </div>
 </div>
 
 <!-- AUTO-REDIRECT FOR SEARCH ENGINE -->
