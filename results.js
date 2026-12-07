@@ -25,7 +25,7 @@ queryText.textContent = "";
 
 // --- SHUTTERSHADE PRIORITY RESULTS ---
 const shutterShadeResults = [
-    { title: "ShutterShade Studios (Official Website)", url: "https://shuttershadestudios.com/", desc: "Official home of ShutterShade Studios, creators of games and films." },
+    { title: "ShutterShade Studios (Official Website)", url: "https://www.shuttershadestudios.com/home", desc: "Official home of ShutterShade Studios, creators of games and films." },
     { title: "ShutterShade Studios (YouTube)", url: "https://www.youtube.com/@ShutterShadeStudios", desc: "Main YouTube channel for ShutterShade Studios." },
     { title: "ShutterShade Films (YouTube)", url: "https://www.youtube.com/@ShutterShade-Films", desc: "Old film branch of ShutterShade Studios." },
     { title: "ShutterShade Studios (Roblox Group)", url: "https://www.roblox.com/communities/36013916/ShutterShade-Studios#!/about", desc: "Official Roblox group for ShutterShade Studios." },
