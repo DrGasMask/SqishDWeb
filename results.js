@@ -184,6 +184,8 @@ async function fetchGoogleImages(searchTerm, page) {
         box.style.flexGrow = Math.round(ratio * 100);
         box.style.flexBasis = `${Math.round(ratio * 200)}px`;
 
+        const thumb = document.createElement("div");
+        thumb.className = "img-thumb";
         const img = document.createElement("img");
         img.alt = item.title;
         img.loading = "lazy";
@@ -192,12 +194,16 @@ async function fetchGoogleImages(searchTerm, page) {
             img.onerror = null;
             img.src = item.image.thumbnailLink;
         };
+        thumb.appendChild(img);
 
-        const cap = document.createElement("div");
-        cap.className = "img-caption";
-        cap.textContent = item.displayLink || "";
+        const src = document.createElement("div");
+        src.className = "img-source";
+        src.textContent = item.displayLink || "";
+        const txt = document.createElement("div");
+        txt.className = "img-text";
+        txt.textContent = item.title || "";
 
-        box.append(img, cap);
+        box.append(thumb, src, txt);
         box.onclick = () => openOverlay(item);
         imageGrid.appendChild(box);
     });
@@ -205,13 +211,15 @@ async function fetchGoogleImages(searchTerm, page) {
     renderPagination(responses[0]?.searchInformation?.totalResults || 0);
 }
 
+let currentItem = null;
 function openOverlay(item) {
+    currentItem = item;
     overlayImg.src = item.link;
     overlayImg.onerror = () => { overlayImg.onerror = null; overlayImg.src = item.image.thumbnailLink; };
     document.getElementById("overlayTitle").textContent = item.title || "";
     const visit = document.getElementById("overlayVisit");
     visit.href = item.image.contextLink || item.link;
-    visit.textContent = "Visit " + (item.displayLink || "page") + " ↗";
+    visit.textContent = "🌐 Visit " + (item.displayLink || "page");
     overlay.style.display = "flex";
 }
 
@@ -268,3 +276,65 @@ const overlayImg = document.getElementById("overlayImage");
 document.getElementById("overlayClose").onclick = () => overlay.style.display = "none";
 overlay.addEventListener("click", e => { if (e.target === overlay) overlay.style.display = "none"; });
 document.addEventListener("keydown", e => { if (e.key === "Escape") overlay.style.display = "none"; });
+
+// --- OVERLAY BUTTONS ---
+const toastEl = document.getElementById("toast");
+function toast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add("show");
+    clearTimeout(toast.t);
+    toast.t = setTimeout(() => toastEl.classList.remove("show"), 2500);
+}
+
+// Try the full image, then the thumbnail (sites often block cross-origin reads)
+async function getImageBlob(item) {
+    for (const url of [item.link, item.image.thumbnailLink]) {
+        try {
+            const res = await fetch(url);
+            if (res.ok) return await res.blob();
+        } catch {}
+    }
+    return null;
+}
+
+document.getElementById("overlayDownload").onclick = async () => {
+    if (!currentItem) return;
+    toast("Downloading…");
+    const blob = await getImageBlob(currentItem);
+    if (!blob) {
+        window.open(currentItem.link, "_blank", "noopener");
+        toast("Site blocks direct download — opened image, right-click to save");
+        return;
+    }
+    const ext = (blob.type.split("/")[1] || "jpg").split("+")[0].replace("jpeg", "jpg");
+    const name = (query || "image").replace(/[^\w]+/g, "_").slice(0, 40) + "." + ext;
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    toast("Downloaded");
+};
+
+document.getElementById("overlayCopy").onclick = async () => {
+    if (!currentItem) return;
+    try {
+        const blob = await getImageBlob(currentItem);
+        if (!blob) throw new Error("blocked");
+        // Clipboard only accepts PNG, so convert via canvas
+        const bmp = await createImageBitmap(blob);
+        const canvas = document.createElement("canvas");
+        canvas.width = bmp.width; canvas.height = bmp.height;
+        canvas.getContext("2d").drawImage(bmp, 0, 0);
+        const png = await new Promise(r => canvas.toBlob(r, "image/png"));
+        await navigator.clipboard.write([new ClipboardItem({ "image/png": png })]);
+        toast("Image copied");
+    } catch {
+        try {
+            await navigator.clipboard.writeText(currentItem.link);
+            toast("Couldn't copy image — copied its link instead");
+        } catch {
+            toast("Copy failed");
+        }
+    }
+};
