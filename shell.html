@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>SqishDWeb</title>
+<style>
+:root { --strip:#dee1e6; --bar:#fff; --tab:#e9ebee; --text:#222; --muted:#666; --hover:rgba(0,0,0,.08); --accent:#64b5f6; --line:#c8cbd0; }
+@media (prefers-color-scheme: dark) {
+  :root { --strip:#202124; --bar:#35363a; --tab:#2b2c2f; --text:#e8eaed; --muted:#9aa0a6; --hover:rgba(255,255,255,.1); --line:#3c4043; }
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; font: 13px system-ui, Arial, sans-serif; color: var(--text); background: var(--strip); user-select: none; }
+#app { display: flex; height: 100%; }
+body.pos-top #app { flex-direction: column; }
+body.pos-bottom #app { flex-direction: column-reverse; }
+body.pos-left #app { flex-direction: row; }
+body.pos-right #app { flex-direction: row-reverse; }
+#main { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+#content { flex: 1; background: var(--bar); }
+
+/* tab strip */
+#tabs { display: flex; background: var(--strip); padding: 4px; gap: 4px; }
+.pos-top #tabs, .pos-bottom #tabs { height: 40px; flex-direction: row; align-items: stretch; }
+.pos-left #tabs, .pos-right #tabs { width: 220px; flex-direction: column; }
+.pos-bottom #tabs { border-top: 1px solid var(--line); }
+.pos-left #tabs { border-right: 1px solid var(--line); }
+.pos-right #tabs { border-left: 1px solid var(--line); }
+#tablist { display: flex; gap: 2px; flex: 1; min-width: 0; min-height: 0; }
+.pos-top #tablist, .pos-bottom #tablist { flex-direction: row; overflow: hidden; }
+.pos-left #tablist, .pos-right #tablist { flex-direction: column; overflow-y: auto; }
+.tab { display: flex; align-items: center; gap: 7px; padding: 0 8px; border-radius: 8px; background: var(--tab); cursor: default; min-width: 0; height: 32px; }
+.pos-top .tab, .pos-bottom .tab { flex: 1 1 0; max-width: 220px; min-width: 38px; align-self: center; }
+.pos-left .tab, .pos-right .tab { flex: none; width: 100%; }
+.tab:hover { background: var(--hover); }
+.tab.active { background: var(--bar); box-shadow: 0 0 0 1px var(--line) inset; }
+.tab .ico { width: 16px; height: 16px; flex: none; text-align: center; font-size: 13px; line-height: 16px; }
+.tab.loading .ico { animation: pulse 1s infinite; }
+@keyframes pulse { 50% { opacity: .3; } }
+.tab .ttl { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.tab .aud { font-size: 11px; }
+.tab .x { border: none; background: none; color: var(--muted); border-radius: 50%; width: 18px; height: 18px; padding: 0; cursor: pointer; flex: none; }
+.tab .x:hover { background: var(--hover); color: var(--text); }
+.tab.pinned { flex: none !important; }
+.pos-top .tab.pinned, .pos-bottom .tab.pinned { width: 38px; padding: 0 10px; }
+.tab.pinned .ttl, .tab.pinned .x { display: none; }
+.pos-left .tab.pinned, .pos-right .tab.pinned { padding: 0 8px; }
+.pos-left .tab.pinned .ttl, .pos-right .tab.pinned .ttl { display: block; }
+.tab.drop { outline: 2px solid var(--accent); }
+#newtab { border: none; background: none; color: var(--text); font-size: 18px; border-radius: 8px; cursor: pointer; flex: none; }
+.pos-top #newtab, .pos-bottom #newtab { width: 32px; align-self: center; height: 32px; }
+.pos-left #newtab, .pos-right #newtab { height: 32px; font-size: 14px; }
+#newtab:hover { background: var(--hover); }
+
+/* password prompt */
+#pwbar { display: none; align-items: center; gap: 8px; padding: 8px 12px; background: var(--strip); border-bottom: 1px solid var(--line); }
+#pwbar.show { display: flex; }
+#pwbar span { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+#pwbar button { border: none; border-radius: 16px; padding: 6px 14px; cursor: pointer; background: var(--hover); color: var(--text); }
+#pwbar button.primary { background: var(--accent); color: #fff; }
+
+/* toolbar */
+#bar { display: flex; align-items: center; gap: 4px; padding: 6px 8px; background: var(--bar); border-bottom: 1px solid var(--line); }
+#bar button { border: none; background: none; color: var(--text); width: 32px; height: 32px; border-radius: 50%; font-size: 16px; cursor: pointer; }
+#bar button:hover:not(:disabled) { background: var(--hover); }
+#bar button:disabled { opacity: .3; cursor: default; }
+#url { flex: 1; min-width: 0; height: 32px; border: 1px solid transparent; border-radius: 16px; background: var(--strip); color: var(--text); padding: 0 14px; font-size: 14px; outline: none; user-select: text; }
+#url:focus { border-color: var(--accent); background: var(--bar); }
+</style>
+</head>
+<body class="pos-top">
+<div id="app">
+  <div id="tabs">
+    <div id="tablist"></div>
+    <button id="newtab" title="New tab (Ctrl+T)">+</button>
+  </div>
+  <div id="main">
+    <div id="bar">
+      <button id="back" title="Back (Alt+Left)">←</button>
+      <button id="fwd" title="Forward (Alt+Right)">→</button>
+      <button id="reload" title="Reload (Ctrl+R)">⟳</button>
+      <button id="home" title="Home (Alt+Home)">🏠</button>
+      <input id="url" type="text" placeholder="Search SqishDWeb or type in an address" spellcheck="false" autocomplete="off">
+      <button id="menu" title="Menu">⋮</button>
+    </div>
+    <div id="pwbar">
+      <span id="pwtext"></span>
+      <button id="pwsave" class="primary">Save</button>
+      <button id="pwnever">Never for this site</button>
+      <button id="pwno">Not now</button>
+    </div>
+    <div id="content"></div>
+  </div>
+</div>
+
+<script>
+const api = window.shellApi;
+const $ = s => document.querySelector(s);
+const list = $('#tablist'), urlEl = $('#url');
+let state = { tabs: [], activeId: null, loading: false };
+let dragId = null;
+
+// ---- tab position ----
+function reportLayout() {
+  const b = $('#content').getBoundingClientRect();
+  api.layout({ x: b.x, y: b.y, width: b.width, height: b.height });
+}
+function setPos(p) {
+  if (document.body.className === 'pos-' + p) return;
+  document.body.className = 'pos-' + p;
+  requestAnimationFrame(reportLayout);
+}
+new ResizeObserver(reportLayout).observe($('#content'));
+addEventListener('resize', reportLayout);
+
+// ---- render ----
+function render() {
+  setPos(state.tabPos || 'top');
+  list.textContent = '';
+  state.tabs.forEach(t => {
+    const el = document.createElement('div');
+    el.className = 'tab' + (t.id === state.activeId ? ' active' : '') + (t.pinned ? ' pinned' : '') + (t.loading ? ' loading' : '');
+    el.draggable = true;
+    el.title = t.title;
+
+    let ico;
+    if (t.favicon) { ico = document.createElement('img'); ico.src = t.favicon; }
+    else { ico = document.createElement('span'); ico.textContent = '🌐'; }
+    ico.className = 'ico';
+
+    const ttl = document.createElement('span');
+    ttl.className = 'ttl'; ttl.textContent = t.title;
+
+    const aud = document.createElement('span');
+    aud.className = 'aud'; aud.textContent = t.muted ? '🔇' : (t.audible ? '🔊' : '');
+
+    const x = document.createElement('button');
+    x.className = 'x'; x.textContent = '×'; x.title = 'Close tab';
+    x.onclick = e => { e.stopPropagation(); api.closeTab(t.id); };
+
+    el.append(ico, ttl, aud, x);
+    el.onclick = () => api.switchTab(t.id);
+    el.onauxclick = e => { if (e.button === 1) api.closeTab(t.id); };
+    el.oncontextmenu = e => { e.preventDefault(); api.tabMenu(t.id); };
+    el.ondragstart = () => { dragId = t.id; };
+    el.ondragover = e => { e.preventDefault(); el.classList.add('drop'); };
+    el.ondragleave = () => el.classList.remove('drop');
+    el.ondrop = e => { e.preventDefault(); el.classList.remove('drop'); if (dragId && dragId !== t.id) api.reorder(dragId, t.id); dragId = null; };
+    list.appendChild(el);
+  });
+
+  $('#back').disabled = !state.canBack;
+  $('#fwd').disabled = !state.canForward;
+  $('#reload').textContent = state.loading ? '✕' : '⟳';
+  if (document.activeElement !== urlEl) urlEl.value = state.url || '';
+}
+
+api.onState(s => { state = s; render(); });
+api.onFocusUrl(() => { urlEl.focus(); urlEl.select(); });
+
+// ---- controls ----
+$('#newtab').onclick = () => api.newTab();
+$('#back').onclick = () => api.nav('back');
+$('#fwd').onclick = () => api.nav('forward');
+$('#reload').onclick = () => api.nav(state.loading ? 'stop' : 'reload');
+$('#home').onclick = () => api.nav('home');
+$('#menu').onclick = () => { const r = $('#menu').getBoundingClientRect(); api.menu(Math.round(r.left), Math.round(r.bottom)); };
+urlEl.onfocus = () => urlEl.select();
+urlEl.onkeydown = e => {
+  if (e.key === 'Enter') { api.go(urlEl.value); urlEl.blur(); }
+  if (e.key === 'Escape') { urlEl.value = state.url || ''; urlEl.blur(); }
+};
+document.querySelector('#tabs').ondblclick = e => { if (e.target.id === 'tabs' || e.target.id === 'tablist') api.newTab(); };
+
+// ---- password prompt ----
+const pwbar = $('#pwbar');
+api.onPwOffer(o => {
+  $('#pwtext').textContent = (o.update ? 'Update' : 'Save') + ' password for ' + (o.username || 'this account') + ' on ' + new URL(o.origin).host + '?';
+  $('#pwsave').textContent = o.update ? 'Update' : 'Save';
+  pwbar.classList.add('show');
+});
+const answer = a => { pwbar.classList.remove('show'); api.pwAnswer(a); };
+$('#pwsave').onclick = () => answer('save');
+$('#pwnever').onclick = () => answer('never');
+$('#pwno').onclick = () => answer('dismiss');
+
+api.ready();
+</script>
+</body>
+</html>
