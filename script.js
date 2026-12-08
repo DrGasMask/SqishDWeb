@@ -24,10 +24,10 @@ form.addEventListener("submit", (e) => {
 
 luckyBtn.addEventListener("click", () => {
     const ideas = [
-        "half life mod",
-        "how search engines work",
-        "retro websites",
-        "why simple designs win"
+        "sqishdummy",
+        "how to be as cool as sqishdummy",
+        "cool websites for fun and play",
+        "supercalifragilisticexpialidocious meaning"
     ];
     const pick = ideas[Math.floor(Math.random() * ideas.length)];
     window.location.href = `results.html?q=${encodeURIComponent(pick)}`;
@@ -93,5 +93,8 @@ bgFile.addEventListener("change", () => {
 
 document.getElementById("bgRemove").addEventListener("click", () => { cfg.image = null; applyCustom(); saveCustom(); });
 document.getElementById("ppReset").addEventListener("click", () => { cfg = { ...defaults }; applyCustom(); saveCustom(); });
+
+document.getElementById("ppLight").addEventListener("click", () => { cfg.c1 = "#fbe4e6"; cfg.c2 = "#e6f1ff"; applyCustom(); saveCustom(); });
+document.getElementById("ppDark").addEventListener("click", () => { cfg.c1 = "#751f35"; cfg.c2 = "#0d1636"; applyCustom(); saveCustom(); });
 
 applyCustom();
