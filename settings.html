@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Settings - SqishDWeb</title>
+<style>
+:root { --bg:#fff; --side:#f4f6f8; --text:#222; --muted:#666; --line:#dfe1e5; --accent:#64b5f6; --hover:#eef1f4; }
+@media (prefers-color-scheme: dark) {
+  :root { --bg:#202124; --side:#292a2d; --text:#e8eaed; --muted:#9aa0a6; --line:#3c4043; --hover:#303134; }
+}
+* { box-sizing: border-box; font-family: Arial, Helvetica, sans-serif; }
+body { margin: 0; display: flex; height: 100vh; background: var(--bg); color: var(--text); }
+nav { width: 230px; background: var(--side); padding: 22px 12px; border-right: 1px solid var(--line); }
+nav h2 { margin: 0 10px 18px; font-size: 1.2rem; }
+nav .red { color: #e57373; } nav .blue { color: #64b5f6; }
+nav a { display: block; padding: 10px 14px; margin-bottom: 4px; border-radius: 20px; color: var(--text); text-decoration: none; }
+nav a:hover { background: var(--hover); }
+nav a.on { background: var(--accent); color: #fff; }
+main { flex: 1; padding: 30px 44px; max-width: 760px; overflow: auto; }
+h1 { margin: 0 0 6px; font-size: 1.6rem; }
+.sub { color: var(--muted); margin: 0 0 24px; font-size: .9rem; }
+.card { border: 1px solid var(--line); border-radius: 14px; padding: 6px 18px; }
+.opt { display: flex; align-items: center; gap: 12px; padding: 13px 0; border-bottom: 1px solid var(--line); cursor: pointer; }
+.opt:last-child { border-bottom: none; }
+.opt input { accent-color: var(--accent); width: 18px; height: 18px; }
+.row { padding: 14px 0; }
+button { padding: 10px 18px; border: none; border-radius: 20px; background: var(--accent); color: #fff; cursor: pointer; font-size: .9rem; }
+button:hover { filter: brightness(.95); }
+.sm { padding: 6px 12px; font-size: .8rem; margin-left: 6px; }
+.grow { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.status { margin: 0 0 14px; }
+.ok { color: #43a047; }
+</style>
+</head>
+<body>
+<nav>
+  <h2><span class="red">Sqish</span><span class="blue">DWeb</span> Settings</h2>
+  <a href="sqishdweb://settings/appearance" data-s="appearance">Appearance</a>
+  <a href="sqishdweb://settings/search" data-s="search">Search engine</a>
+  <a href="sqishdweb://settings/passwords" data-s="passwords">Passwords</a>
+  <a href="sqishdweb://settings/default" data-s="default">Default browser</a>
+</nav>
+<main id="main">Loading…</main>
+
+<script>
+const path = location.pathname.replace(/\/$/, '');
+const section = { '/search': 'search', '/default': 'default', '/passwords': 'passwords' }[path] || 'appearance';
+document.querySelector(`nav a[data-s="${section}"]`).classList.add('on');
+const main = document.getElementById('main');
+
+function radios(name, options, current, onPick) {
+  const card = document.createElement('div');
+  card.className = 'card';
+  for (const [value, label] of Object.entries(options)) {
+    const l = document.createElement('label');
+    l.className = 'opt';
+    const r = document.createElement('input');
+    r.type = 'radio'; r.name = name; r.checked = value === current;
+    r.onchange = () => onPick(value);
+    l.append(r, label);
+    card.appendChild(l);
+  }
+  return card;
+}
+
+function head(title, sub) {
+  main.innerHTML = '';
+  const h = document.createElement('h1'); h.textContent = title;
+  const p = document.createElement('p'); p.className = 'sub'; p.textContent = sub;
+  main.append(h, p);
+}
+
+async function init() {
+  if (!window.settingsApi) { main.textContent = 'Settings are only available inside SqishDWeb.'; return; }
+  const s = await settingsApi.get();
+
+  if (section === 'appearance') {
+    head('Appearance', 'Choose where your tabs are shown.');
+    main.appendChild(radios('tabPos',
+      { top: 'Tabs on top', bottom: 'Tabs on bottom', left: 'Tabs on the left', right: 'Tabs on the right' },
+      s.tabPos, v => settingsApi.set('tabPos', v)));
+  }
+
+  if (section === 'search') {
+    head('Search engine', 'Used when you type in the address bar or search from the home page.');
+    main.appendChild(radios('engine', s.engines, s.engine, v => settingsApi.set('engine', v)));
+  }
+
+  if (section === 'passwords') {
+    head('Passwords', 'Saved only on this computer and encrypted with your system keychain. Nothing is sent anywhere.');
+    const top = document.createElement('div'); top.className = 'card';
+    const lab = document.createElement('label'); lab.className = 'opt';
+    const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = s.offerSave;
+    cb.onchange = () => settingsApi.set('offerSave', cb.checked);
+    lab.append(cb, 'Offer to save passwords'); top.appendChild(lab); main.appendChild(top);
+    if (!s.canEncrypt) {
+      const w = document.createElement('p'); w.className = 'sub'; w.style.marginTop = '14px';
+      w.textContent = '⚠ Secure storage isn’t available on this system (on Linux you need a keyring such as GNOME Keyring or KWallet), so passwords can’t be saved.';
+      main.appendChild(w);
+    }
+    const box = document.createElement('div'); box.className = 'card'; box.style.marginTop = '18px';
+    main.appendChild(box);
+    const btn = (text, fn) => { const b = document.createElement('button'); b.className = 'sm'; b.textContent = text; b.onclick = fn; return b; };
+    const draw = async () => {
+      const { items, never } = await settingsApi.list();
+      box.textContent = '';
+      if (!items.length) { const d = document.createElement('div'); d.className = 'row sub'; d.textContent = 'No saved passwords yet.'; box.appendChild(d); }
+      for (const it of items) {
+        const r = document.createElement('div'); r.className = 'opt'; r.style.cursor = 'default';
+        const t = document.createElement('span'); t.className = 'grow';
+        const host = new URL(it.origin).host;
+        t.textContent = host + ' — ' + (it.username || '(no username)');
+        let shown = false;
+        const show = btn('Show', async () => {
+          shown = !shown; show.textContent = shown ? 'Hide' : 'Show';
+          t.textContent = shown ? host + ' — ' + (it.username || '(no username)') + ' — ' + await settingsApi.reveal(it.id) : host + ' — ' + (it.username || '(no username)');
+        });
+        r.append(t, show, btn('Delete', async () => { await settingsApi.del(it.id); draw(); }));
+        box.appendChild(r);
+      }
+      for (const o of never) {
+        const r = document.createElement('div'); r.className = 'opt'; r.style.cursor = 'default';
+        const t = document.createElement('span'); t.className = 'grow'; t.textContent = 'Never save: ' + new URL(o).host;
+        r.append(t, btn('Remove', async () => { await settingsApi.unnever(o); draw(); }));
+        box.appendChild(r);
+      }
+    };
+    draw();
+  }
+
+  if (section === 'default') {
+    head('Default browser', 'Make links from other apps open in SqishDWeb.');
+    const card = document.createElement('div'); card.className = 'card';
+    const row = document.createElement('div'); row.className = 'row';
+    const status = document.createElement('p'); status.className = 'status';
+    const show = d => { status.textContent = d ? '✓ SqishDWeb is your default browser.' : 'SqishDWeb is not your default browser.'; status.className = 'status' + (d ? ' ok' : ''); };
+    show(s.isDefault);
+    const b = document.createElement('button'); b.textContent = 'Make SqishDWeb default';
+    b.onclick = async () => show(await settingsApi.makeDefault());
+    row.append(status, b); card.appendChild(row); main.appendChild(card);
+  }
+}
+init();
+</script>
+</body>
+</html>
