@@ -22,7 +22,6 @@
     </form>
 </div>
 
-<!-- Customize button + panel -->
 <button id="paintBtn" aria-label="Customize" title="Customize"><img src="icons/paintbrush.png" alt=""></button>
 <div id="paintPanel" hidden>
     <h3>Customize</h3>
@@ -45,21 +44,15 @@
     </div>
 </div>
 
-<!-- AUTO-REDIRECT FOR SEARCH ENGINE -->
 <script>
 (() => {
-    const params = new URLSearchParams(window.location.search);
-    const q = params.get("q");
-
+    const q = new URLSearchParams(window.location.search).get("q");
     if (q && q.trim() !== "") {
-        window.location.replace(
-            `results.html?q=${encodeURIComponent(q)}`
-        );
+        window.location.replace(`results.html?q=${encodeURIComponent(q)}`);
     }
 })();
 </script>
 
-<!-- Your normal homepage JS -->
 <script src="script.js"></script>
 </body>
 </html>
