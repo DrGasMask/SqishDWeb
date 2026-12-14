@@ -2,7 +2,6 @@ const form = document.getElementById("searchForm");
 const input = document.getElementById("searchInput");
 const luckyBtn = document.getElementById("luckyBtn");
 
-// More accurate URL detection
 function looksLikeURL(text) {
     const pattern = /^(https?:\/\/)?([\w\d-]+\.)+[\w\d]{2,}(\/.*)?$/i;
     return pattern.test(text);
@@ -11,12 +10,10 @@ function looksLikeURL(text) {
 form.addEventListener("submit", (e) => {
     e.preventDefault();
     const query = input.value.trim();
-
     if (!query) return;
 
     if (looksLikeURL(query)) {
-        const url = query.startsWith("http") ? query : "https://" + query;
-        window.location.href = url;
+        window.location.href = query.startsWith("http") ? query : "https://" + query;
     } else {
         window.location.href = `results.html?q=${encodeURIComponent(query)}`;
     }
@@ -33,7 +30,6 @@ luckyBtn.addEventListener("click", () => {
     window.location.href = `results.html?q=${encodeURIComponent(pick)}`;
 });
 
-// --- CUSTOMIZE (paintbrush) ---
 const KEY = "sqishCustom";
 const defaults = { c1: "#fbe4e6", c2: "#e6f1ff", blur: 0, image: null };
 let cfg;
@@ -76,7 +72,7 @@ bgFile.addEventListener("change", () => {
     reader.onload = () => {
         const img = new Image();
         img.onload = () => {
-            // Shrink so it fits in browser storage
+            // Shunken to fit
             const scale = Math.min(1, 1600 / Math.max(img.width, img.height));
             const canvas = document.createElement("canvas");
             canvas.width = img.width * scale;
