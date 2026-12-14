@@ -89,3 +89,8 @@ body:has(.image-grid) main { max-width: none; padding-left: 24px; }
     main, body:has(.image-grid) main { padding: 14px; }
     .img-thumb { height: 130px; }
 }
+.ic { width: 16px; height: 16px; vertical-align: -3px; margin-right: 4px; }
+#topSearchForm button .ic { width: 18px; height: 18px; margin: 0; vertical-align: middle; }
+.overlay-close img { width: 28px; height: 28px; }
+
+.logo img { height: 30px; width: auto; display: block; margin: 0; }
