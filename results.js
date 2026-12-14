@@ -169,7 +169,7 @@ async function fetchGoogleImages(searchTerm, page) {
         img.alt = item.title;
         img.loading = "lazy";
         img.src = item.link;
-        img.onerror = () => {   // hotlink blocked? use thumbnail
+        img.onerror = () => {   
             img.onerror = null;
             img.src = item.image.thumbnailLink;
         };
@@ -251,7 +251,6 @@ function toast(msg) {
     toast.t = setTimeout(() => toastEl.classList.remove("show"), 2500);
 }
 
-// Try the full image, then the thumbnail (sites often block cross-origin reads)
 async function getImageBlob(item) {
     for (const url of [item.link, item.image.thumbnailLink]) {
         try {
@@ -286,7 +285,7 @@ document.getElementById("overlayCopy").onclick = async () => {
     try {
         const blob = await getImageBlob(currentItem);
         if (!blob) throw new Error("blocked");
-        // Clipboard only accepts PNG, so convert via canvas
+        
         const bmp = await createImageBitmap(blob);
         const canvas = document.createElement("canvas");
         canvas.width = bmp.width; canvas.height = bmp.height;
