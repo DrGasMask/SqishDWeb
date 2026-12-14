@@ -151,3 +151,8 @@ body.dark-mode .result {
 #paintPanel label:has(#blur) { flex-wrap: wrap; }
 .pp-btn { padding: 6px 12px; margin: 0; font-size: .8rem; }
 .pp-row { display: flex; gap: 8px; }
+
+#paintBtn img { width: 26px; height: 26px; display: block; margin: auto; }
+.pi { width: 14px; height: 14px; vertical-align: -2px; margin-right: 4px; }
+
+.logo img { width: min(460px, 80vw); height: auto; display: block; margin: 0 auto; }
