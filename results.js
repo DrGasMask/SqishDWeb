@@ -1,29 +1,25 @@
-// --- SETUP ---
+const API_KEY = "AIzaSyDmegfkx8BlF58Z0Sr8zKakDy6Nui8ZFmk";
+const CX = "d62e24b5e35eb494e";
+
 const params = new URLSearchParams(window.location.search);
-let query = params.get("q") || "";
+const query = params.get("q") || "";
 
 const resultsDiv = document.getElementById("results");
 const queryText = document.getElementById("queryText");
 const paginationDiv = document.getElementById("pagination");
 
-// Top search bar
 const topSearchInput = document.getElementById("topSearchInput");
 const topSearchForm = document.getElementById("topSearchForm");
 
-// Tabs
 const tabs = document.querySelectorAll(".tab");
 let activeTab = "web";
 
-// Pagination state
 let currentPage = 1;
-const RESULTS_PER_PAGE = 10;   // web
-const IMAGES_PER_PAGE = 20;    // images
+const RESULTS_PER_PAGE = 10;
+const IMAGES_PER_PAGE = 20;
 
-// Pre-fill search
 topSearchInput.value = query;
-queryText.textContent = "";
 
-// --- SHUTTERSHADE PRIORITY RESULTS ---
 const shutterShadeResults = [
     { title: "ShutterShade Studios (Official Website)", url: "https://www.shuttershadestudios.com/home", desc: "Official home of ShutterShade Studios, creators of games and films." },
     { title: "ShutterShade Studios (YouTube)", url: "https://www.youtube.com/@ShutterShadeStudios", desc: "Main YouTube channel for ShutterShade Studios." },
@@ -32,13 +28,11 @@ const shutterShadeResults = [
     { title: "Classic Sandbox (Roblox Game)", url: "https://www.roblox.com/games/133429802296967/Classic-Sandbox", desc: "Sandbox game developed by ShutterShade Studios." }
 ];
 
-// --- QUERY DETECTION ---
 function isShutterShadeQuery(q) {
     const text = q.toLowerCase();
     return text.includes("shuttershade") || text === "sss" || text.includes("shutter shade");
 }
 
-// --- TOP SEARCH SUBMIT ---
 topSearchForm.addEventListener("submit", e => {
     e.preventDefault();
     const newQuery = topSearchInput.value.trim();
@@ -46,7 +40,6 @@ topSearchForm.addEventListener("submit", e => {
     window.location.href = `results.html?q=${encodeURIComponent(newQuery)}`;
 });
 
-// --- TAB SWITCHING ---
 tabs.forEach(tab => {
     tab.addEventListener("click", () => {
         tabs.forEach(t => t.classList.remove("active"));
@@ -57,10 +50,8 @@ tabs.forEach(tab => {
     });
 });
 
-// --- INITIAL LOAD ---
 renderTab();
 
-// --- TAB RENDER ---
 function renderTab() {
     resultsDiv.innerHTML = "";
     paginationDiv.innerHTML = "";
@@ -72,11 +63,7 @@ function renderTab() {
     }
 }
 
-// --- GOOGLE WEB SEARCH ---
 async function fetchGoogleSearch(searchTerm, page) {
-    const API_KEY = "AIzaSyDmegfkx8BlF58Z0Sr8zKakDy6Nui8ZFmk";
-    const CX = "d62e24b5e35eb494e";
-
     const start = (page - 1) * RESULTS_PER_PAGE + 1;
     const url = `https://www.googleapis.com/customsearch/v1?key=${API_KEY}&cx=${CX}&q=${encodeURIComponent(searchTerm)}&start=${start}`;
 
@@ -92,7 +79,6 @@ async function fetchGoogleSearch(searchTerm, page) {
     }
 }
 
-// --- RENDER GOOGLE RESULTS ---
 function renderGoogleResults(data) {
     resultsDiv.innerHTML = "";
 
@@ -101,13 +87,10 @@ function renderGoogleResults(data) {
     }
 
     if (data.items) {
-        data.items.forEach(item => {
-            renderResult(item.title, item.link, item.snippet);
-        });
+        data.items.forEach(item => renderResult(item.title, item.link, item.snippet));
     }
 }
 
-// --- RESULT CARD ---
 function renderResult(title, url, desc) {
     let host = url, path = "";
     try {
@@ -142,16 +125,12 @@ function renderResult(title, url, desc) {
     resultsDiv.appendChild(div);
 }
 
-// --- GOOGLE IMAGE SEARCH (justified rows, full-res with thumbnail fallback) ---
 async function fetchGoogleImages(searchTerm, page) {
     resultsDiv.innerHTML = `<div class="image-grid" id="imageGrid"></div>`;
     const imageGrid = document.getElementById("imageGrid");
 
-    const API_KEY = "AIzaSyDmegfkx8BlF58Z0Sr8zKakDy6Nui8ZFmk";
-    const CX = "d62e24b5e35eb494e";
     const REQUESTS = IMAGES_PER_PAGE / 10;
 
-    // Fire all requests at once so the page fills faster
     const responses = await Promise.all(
         Array.from({ length: REQUESTS }, async (_, i) => {
             const start = (page - 1) * IMAGES_PER_PAGE + i * 10 + 1;
@@ -189,8 +168,8 @@ async function fetchGoogleImages(searchTerm, page) {
         const img = document.createElement("img");
         img.alt = item.title;
         img.loading = "lazy";
-        img.src = item.link;                       // sharp, full-res
-        img.onerror = () => {                      // hotlink blocked? use thumbnail
+        img.src = item.link;
+        img.onerror = () => {   // hotlink blocked? use thumbnail
             img.onerror = null;
             img.src = item.image.thumbnailLink;
         };
@@ -223,17 +202,11 @@ function openOverlay(item) {
     overlay.style.display = "flex";
 }
 
-// --- PAGINATION ---
 function renderPagination(totalResults) {
     paginationDiv.innerHTML = "";
 
-    const perPage =
-        activeTab === "images" ? IMAGES_PER_PAGE : RESULTS_PER_PAGE;
-
-    const totalPages = Math.min(
-        Math.ceil(totalResults / perPage),
-        10
-    );
+    const perPage = activeTab === "images" ? IMAGES_PER_PAGE : RESULTS_PER_PAGE;
+    const totalPages = Math.min(Math.ceil(totalResults / perPage), 10);
 
     for (let i = 1; i <= totalPages; i++) {
         const btn = document.createElement("button");
@@ -250,7 +223,6 @@ function renderPagination(totalResults) {
     }
 }
 
-// --- DARK/LIGHT MODE ---
 const themeBtn = document.getElementById("themeToggle");
 
 if (localStorage.getItem("theme") === "dark") {
@@ -260,24 +232,17 @@ if (localStorage.getItem("theme") === "dark") {
 
 themeBtn.addEventListener("click", () => {
     document.body.classList.toggle("dark-mode");
-    localStorage.setItem(
-        "theme",
-        document.body.classList.contains("dark-mode") ? "dark" : "light"
-    );
-    themeBtn.textContent =
-        document.body.classList.contains("dark-mode")
-            ? "☀️ Light Mode"
-            : "🌙 Dark Mode";
+    const dark = document.body.classList.contains("dark-mode");
+    localStorage.setItem("theme", dark ? "dark" : "light");
+    themeBtn.textContent = dark ? "☀️ Light Mode" : "🌙 Dark Mode";
 });
 
-// --- IMAGE OVERLAY ---
 const overlay = document.getElementById("imageOverlay");
 const overlayImg = document.getElementById("overlayImage");
 document.getElementById("overlayClose").onclick = () => overlay.style.display = "none";
 overlay.addEventListener("click", e => { if (e.target === overlay) overlay.style.display = "none"; });
 document.addEventListener("keydown", e => { if (e.key === "Escape") overlay.style.display = "none"; });
 
-// --- OVERLAY BUTTONS ---
 const toastEl = document.getElementById("toast");
 function toast(msg) {
     toastEl.textContent = msg;
