@@ -8,7 +8,6 @@ app.userAgentFallback = app.userAgentFallback.replace(/\sElectron\/\S+/, '').rep
 // true:  every link click on a website opens a new window.
 const NEW_WINDOW_FOR_SAME_SITE = false;
 
-// Only one copy of the app at a time; opening it again just focuses a window
 if (!app.requestSingleInstanceLock()) app.quit();
 app.on('second-instance', () => {
   const all = BrowserWindow.getAllWindows();
@@ -16,15 +15,15 @@ app.on('second-instance', () => {
   if (w) { if (w.isMinimized()) w.restore(); w.focus(); }
 });
 
-const hist = wc => wc.navigationHistory || wc;
 const target = w => w || BrowserWindow.getFocusedWindow();
 
 function navAction(a, w) {
   w = target(w);
   if (!w) return;
   const wc = w.webContents;
-  if (a === 'back' && hist(wc).canGoBack()) hist(wc).goBack();
-  else if (a === 'forward' && hist(wc).canGoForward()) hist(wc).goForward();
+  const h = wc.navigationHistory;
+  if (a === 'back' && h.canGoBack()) h.goBack();
+  else if (a === 'forward' && h.canGoForward()) h.goForward();
   else if (a === 'reload') wc.reload();
   else if (a === 'home') w.loadFile('index.html');
 }
@@ -36,7 +35,6 @@ function zoom(d, w) {
   wc.setZoomLevel(d === null ? 0 : wc.getZoomLevel() + d);
 }
 
-// ---------- windows ----------
 // url omitted = the SqishDWeb home page. `from` is the window that opened this one.
 function createWindow(url, from) {
   const opts = { width: 1200, height: 800, webPreferences: { contextIsolation: true, sandbox: true } };
@@ -50,13 +48,11 @@ function createWindow(url, from) {
 
   const wc = w.webContents;
 
-  // target="_blank" links and window.open() -> new window
   wc.setWindowOpenHandler(({ url }) => {
     if (/^https?:/i.test(url)) createWindow(url, w);
     return { action: 'deny' };
   });
 
-  // Normal link clicks / address changes that leave the current page -> new window
   wc.on('will-navigate', (e, urlArg) => {
     const url = e.url || urlArg;
     if (e.isSameDocument || !/^https?:/i.test(url)) return;   // our own pages and #anchors stay put
@@ -67,8 +63,8 @@ function createWindow(url, from) {
     createWindow(url, w);
   });
 
-  // Right-click menu
   wc.on('context-menu', (e, p) => {
+    const h = wc.navigationHistory;
     const m = [];
     if (p.linkURL) m.push(
       { label: 'Open link in new window', click: () => createWindow(p.linkURL, w) },
@@ -82,8 +78,8 @@ function createWindow(url, from) {
     if (p.isEditable) m.push({ role: 'cut' }, { role: 'copy' }, { role: 'paste' }, { role: 'selectAll' }, { type: 'separator' });
     else if (p.selectionText) m.push({ role: 'copy' }, { type: 'separator' });
     m.push(
-      { label: 'Back', enabled: hist(wc).canGoBack(), click: () => hist(wc).goBack() },
-      { label: 'Forward', enabled: hist(wc).canGoForward(), click: () => hist(wc).goForward() },
+      { label: 'Back', enabled: h.canGoBack(), click: () => h.goBack() },
+      { label: 'Forward', enabled: h.canGoForward(), click: () => h.goForward() },
       { label: 'Reload', click: () => wc.reload() },
       { type: 'separator' },
       { label: 'Inspect', click: () => wc.inspectElement(p.x, p.y) });
