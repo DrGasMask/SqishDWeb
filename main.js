@@ -1,11 +1,7 @@
 const { app, BrowserWindow, Menu, clipboard, session } = require('electron');
 
-// Hide the "Electron" token so more sites treat us like a normal browser
 app.userAgentFallback = app.userAgentFallback.replace(/\sElectron\/\S+/, '').replace(/\s[\w-]+\/\d[\w.]*(?=\sChrome)/, '');
 
-// false: a link to another site opens a new window, but clicking around inside the
-//        same site stays in that window (so logins and forms keep working).
-// true:  every link click on a website opens a new window.
 const NEW_WINDOW_FOR_SAME_SITE = false;
 
 if (!app.requestSingleInstanceLock()) app.quit();
@@ -35,7 +31,6 @@ function zoom(d, w) {
   wc.setZoomLevel(d === null ? 0 : wc.getZoomLevel() + d);
 }
 
-// url omitted = the SqishDWeb home page. `from` is the window that opened this one.
 function createWindow(url, from) {
   const opts = { width: 1200, height: 800, webPreferences: { contextIsolation: true, sandbox: true } };
   if (from && !from.isDestroyed() && !from.isMaximized() && !from.isFullScreen()) {
@@ -55,7 +50,7 @@ function createWindow(url, from) {
 
   wc.on('will-navigate', (e, urlArg) => {
     const url = e.url || urlArg;
-    if (e.isSameDocument || !/^https?:/i.test(url)) return;   // our own pages and #anchors stay put
+    if (e.isSameDocument || !/^https?:/i.test(url)) return;   
     let sameSite = false;
     try { sameSite = new URL(wc.getURL()).origin === new URL(url).origin; } catch {}
     if (sameSite && !NEW_WINDOW_FOR_SAME_SITE) return;
@@ -111,7 +106,7 @@ function buildMenu() {
 }
 
 app.whenReady().then(() => {
-  // Google blocks embedded browsers: make requests to its sign-in page look like Firefox
+  
   const FF_UA = 'Mozilla/5.0 (X11; Linux x86_64; rv:133.0) Gecko/20100101 Firefox/133.0';
   session.defaultSession.webRequest.onBeforeSendHeaders({ urls: ['https://accounts.google.com/*'] }, (d, cb) => {
     const h = d.requestHeaders;
